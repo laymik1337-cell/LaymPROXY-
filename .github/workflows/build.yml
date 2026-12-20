@@ -17,25 +17,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Extract project
+      - name: Extract source
         run: |
           mkdir source
-          unzip -q LaymPROXY-GitHub-Build.zip -d source
+          ARCHIVE=$(find . -maxdepth 1 -name '*.tar.gz' | head -n 1)
+          if [ -z "$ARCHIVE" ]; then
+            echo "Source archive not found"
+            exit 1
+          fi
+          tar -xzf "$ARCHIVE" -C source
           find source -name gradlew -type f
 
       - name: Build APK
         run: |
-          PROJECT=$(dirname "$(find source -name gradlew -type f | head -n 1)")
-          chmod +x "$PROJECT/gradlew"
+          GRADLEW=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew not found"
+            exit 1
+          fi
+          PROJECT=$(dirname "$GRADLEW")
+          chmod +x "$GRADLEW"
           cd "$PROJECT"
           ./gradlew --no-daemon :app:assembleDebug
 
