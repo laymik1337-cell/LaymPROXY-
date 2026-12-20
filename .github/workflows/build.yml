@@ -26,32 +26,25 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Extract source
+      - name: Extract project
         run: |
           mkdir source
-          ARCHIVE=$(find . -maxdepth 1 -name '*.tar.gz' | head -n 1)
-          if [ -z "$ARCHIVE" ]; then
-            echo "Source archive not found"
-            exit 1
-          fi
-          tar -xzf "$ARCHIVE" -C source
-          find source -name gradlew -type f
+          unzip -q LaymPROXY-GitHub-Build.zip -d source
 
       - name: Build APK
         run: |
           GRADLEW=$(find source -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "gradlew not found"
-            exit 1
-          fi
+          test -n "$GRADLEW"
           PROJECT=$(dirname "$GRADLEW")
           chmod +x "$GRADLEW"
           cd "$PROJECT"
           ./gradlew --no-daemon :app:assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/dist/LaymPROXY.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LaymPROXY-APK
-          path: source/**/app/build/outputs/apk/debug/*.apk
+          path: dist/LaymPROXY.apk
           if-no-files-found: error
