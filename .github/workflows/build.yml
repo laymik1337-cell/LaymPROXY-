@@ -1,1 +1,47 @@
 
+name: Build LaymPROXY APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project
+        run: |
+          mkdir source
+          unzip -q LaymPROXY-GitHub-Build.zip -d source
+          find source -name gradlew -type f
+
+      - name: Build APK
+        run: |
+          PROJECT=$(dirname "$(find source -name gradlew -type f | head -n 1)")
+          chmod +x "$PROJECT/gradlew"
+          cd "$PROJECT"
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaymPROXY-APK
+          path: source/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
